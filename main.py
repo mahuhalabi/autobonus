@@ -5,7 +5,7 @@ from aiohttp import web
 from telethon import TelegramClient, events
 from telethon.sessions import StringSession
 
-BUTTON_KEYWORD = os.environ.get("BUTTON_KEYWORD", "كود هدية").strip()
+BUTTON_KEYWORD = os.environ.get("BUTTON_KEYWORD", "كود هدية 🎁").strip()
 DELAY_BETWEEN_CODES = float(os.environ.get("DELAY_BETWEEN_CODES", "2.0"))
 
 
