@@ -3,6 +3,7 @@ import os
 import re
 from aiohttp import web
 from telethon import TelegramClient, events
+from telethon.sessions import StringSession
 
 
 def parse_chat_id(value: str):
@@ -14,11 +15,11 @@ def parse_chat_id(value: str):
 
 API_ID = int(os.environ["API_ID"])
 API_HASH = os.environ["API_HASH"]
-SESSION_STRING = os.environ["SESSION_STRING"]
+SESSION_STRING = os.environ["SESSION_STRING"].strip()
 SOURCE_CHAT = parse_chat_id(os.environ["SOURCE_CHAT"])
 TARGET_CHAT = parse_chat_id(os.environ["TARGET_CHAT"])
 
-client = TelegramClient(SESSION_STRING, API_ID, API_HASH)
+client = TelegramClient(StringSession(SESSION_STRING), API_ID, API_HASH)
 
 
 @client.on(events.NewMessage(chats=SOURCE_CHAT))
