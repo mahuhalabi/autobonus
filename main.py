@@ -4,11 +4,19 @@ import re
 from aiohttp import web
 from telethon import TelegramClient, events
 
+
+def parse_chat_id(value: str):
+    value = value.strip()
+    if value.lstrip("-").isdigit():
+        return int(value)
+    return value
+
+
 API_ID = int(os.environ["API_ID"])
 API_HASH = os.environ["API_HASH"]
 SESSION_STRING = os.environ["SESSION_STRING"]
-SOURCE_CHAT = os.environ["SOURCE_CHAT"]
-TARGET_CHAT = os.environ["TARGET_CHAT"]
+SOURCE_CHAT = parse_chat_id(os.environ["SOURCE_CHAT"])
+TARGET_CHAT = parse_chat_id(os.environ["TARGET_CHAT"])
 
 client = TelegramClient(SESSION_STRING, API_ID, API_HASH)
 
