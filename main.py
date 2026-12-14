@@ -5,7 +5,8 @@ from aiohttp import web
 from telethon import TelegramClient, events
 from telethon.sessions import StringSession
 
-BUTTON_KEYWORD = os.environ.get("BUTTON_KEYWORD", "كود هدية 🎁").strip()
+GIFT_BUTTON_TEXT = os.environ.get("GIFT_BUTTON_TEXT", "كود هدية 🎁").strip()
+PROMPT_KEYWORD = os.environ.get("PROMPT_KEYWORD", "أدخل كود الهدية").strip()
 DELAY_BETWEEN_CODES = float(os.environ.get("DELAY_BETWEEN_CODES", "2.0"))
 
 
@@ -35,34 +36,21 @@ def extract_codes(text: str) -> list[str]:
     return codes
 
 
-def find_button_coords(message, keyword: str):
-    if not message or not message.buttons:
-        return None
-    for r_idx, row in enumerate(message.buttons):
-        for c_idx, btn in enumerate(row):
-            label = (getattr(btn, "text", "") or "").strip()
-            if keyword in label:
-                return (r_idx, c_idx)
-    return None
-
-
-async def wait_for_buttons_message(chat, timeout: float = 8.0):
+async def wait_for_prompt(chat_id: int, timeout: float = 5.0):
     loop = asyncio.get_running_loop()
     future = loop.create_future()
 
     async def on_msg(event):
-        if event.chat_id == chat and event.message.buttons and not future.done():
-            future.set_result(event.message)
+        if event.chat_id == chat_id and not event.out and not future.done():
+            txt = event.raw_text or ""
+            if PROMPT_KEYWORD in txt or "كود" in txt:
+                future.set_result(True)
 
-    client.add_event_handler(on_msg, events.NewMessage(chats=chat))
+    client.add_event_handler(on_msg, events.NewMessage(chats=chat_id))
     try:
-        recent = await client.get_messages(chat, limit=3)
-        for m in recent:
-            if m and m.buttons and find_button_coords(m, BUTTON_KEYWORD):
-                return m
-        return await asyncio.wait_for(future, timeout=timeout)
+        await asyncio.wait_for(future, timeout=timeout)
     except asyncio.TimeoutError:
-        return None
+        pass
     finally:
         client.remove_event_handler(on_msg, events.NewMessage)
 
@@ -74,12 +62,9 @@ async def worker():
         code = await queue.get()
         try:
             await client.send_message(target_entity, "/start")
-            btn_msg = await wait_for_buttons_message(target_id, timeout=8.0)
-            if btn_msg:
-                coords = find_button_coords(btn_msg, BUTTON_KEYWORD)
-                if coords:
-                    await btn_msg.click(coords[0], coords[1])
-                    await asyncio.sleep(0.6)
+            await asyncio.sleep(0.8)
+            await client.send_message(target_entity, GIFT_BUTTON_TEXT)
+            await wait_for_prompt(target_id, timeout=5.0)
             await client.send_message(target_entity, code)
         except Exception as exc:
             print(f"Error processing code {code}: {exc}")
